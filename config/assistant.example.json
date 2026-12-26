@@ -1,0 +1,17 @@
+{
+  "llmBaseUrl": "https://api.deepseek.com",
+  "llmModel": "deepseek-chat",
+  "llmApiKeyEnv": "DEEPSEEK_API_KEY",
+  "llmTimeoutSeconds": 30,
+  "syncScreenOnAiAction": true,
+  "voiceWakeEnabled": false,
+  "speakVoiceReplies": true,
+  "ttsVoice": "kokoro:zf_calm",
+  "ttsSpeed": 1.05,
+  "micGain": 4,
+  "theme": "dark",
+  "lyricsFlow": "Auto",
+  "lyricsTransition": "Fade",
+  "lyricsColor": "Cyan",
+  "lyricsOffsetSec": 0
+}

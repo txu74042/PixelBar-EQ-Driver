@@ -1,0 +1,672 @@
+<Window x:Class="PixelBar.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PixelBar.App"
+        xmlns:controls="clr-namespace:PixelBar.App.Controls"
+        Title="Halo PixelBar EQ Studio &amp; AI 助手"
+        Icon="pack://application:,,,/Assets/pixelbar.ico"
+        Width="1240" Height="780" MinWidth="1020" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
+        Background="{DynamicResource CanvasBg}" Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"
+        Typography.NumeralAlignment="Tabular"
+        Loaded="Window_Loaded">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="58" CornerRadius="14" GlassFrameThickness="0"
+                      ResizeBorderThickness="6" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <!-- Pure OLED Black (Dark) / Apple Porcelain #F5F5F7 (Light) Shell -->
+    <Border x:Name="RootShell" Background="{DynamicResource CanvasBg}"
+            BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1"
+            RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+            <ScaleTransform x:Name="WindowScale" ScaleX="1" ScaleY="1"/>
+        </Border.RenderTransform>
+
+        <Grid Margin="18,12,18,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48"/>
+                <RowDefinition Height="12"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ==================== Apple Frameless Header Bar ==================== -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand + Live APO Pill -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/pixelbar.png" Width="26" Height="26"
+                           RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="PixelBar" FontSize="17.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Studio" FontSize="17.5" FontWeight="Light" Foreground="{DynamicResource TextSecondary}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+
+                    <Border Background="{DynamicResource PillBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="12"
+                            Padding="10,4" Margin="14,0,0,0" VerticalAlignment="Center"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="ApoStatusDot" Width="7" Height="7" Fill="#FF9F0A" Margin="0,0,6,0"/>
+                            <TextBlock x:Name="ApoStatusCompact" Text="检测 APO..." FontSize="12" Foreground="{DynamicResource TextOnGhost}"/>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="ApoActionBtn" Content="安装 APO" Style="{StaticResource GhostBtn}"
+                            FontSize="12" Padding="10,4" Margin="6,0,0,0"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Click="ApoAction_Click"/>
+                </StackPanel>
+
+                <!-- Animated 2-Tab Apple Sliding Segmented Control (Hardware DSP removed!) -->
+                <Border Grid.Column="1" Background="{DynamicResource SegmentedBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1"
+                        CornerRadius="19" Padding="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Grid>
+                        <Border x:Name="NavActiveThumb" Width="118" Height="32" CornerRadius="16"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource SegmentedThumbBg}" BorderBrush="{DynamicResource SegmentedThumbBorder}" BorderThickness="1">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="NavThumbTransform" X="0"/>
+                            </Border.RenderTransform>
+                            <Border.Effect>
+                                <DropShadowEffect x:Name="NavThumbShadow" ShadowDepth="1" BlurRadius="8" Opacity="0.22" Color="#000000"/>
+                            </Border.Effect>
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="NavEq" Content="声学调音" Style="{StaticResource NavPill}" IsChecked="True" Checked="Nav_Changed"/>
+                            <RadioButton x:Name="NavLight" Content="灯效与创意" Style="{StaticResource NavPill}" Checked="Nav_Changed"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Compact Volume + Theme Switch + Frameless Window Controls -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border Background="{DynamicResource SegmentedBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="14"
+                            Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="HwDot" Text="●" FontSize="9" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="硬件 USB 连接状态"/>
+                            <TextBlock Text="音量" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Slider x:Name="MasterVolumeSlider" Minimum="0" Maximum="16" Width="82" IsSnapToTickEnabled="True" TickFrequency="1"
+                                    VerticalAlignment="Center" ValueChanged="MasterVolume_Changed"/>
+                            <TextBlock x:Name="MasterVolumeLabel" Text="--" Width="22" TextAlignment="Right" FontSize="12"
+                                       Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button x:Name="ThemeToggleBtn" Content="☀ 浅色" Style="{StaticResource GhostBtn}"
+                            FontSize="12" Padding="10,4" Margin="0,0,10,0" ToolTip="切换纯黑深色 / 苹果浅色模式"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Click="ThemeToggle_Click"/>
+
+                    <Button Content="─" Style="{StaticResource WinChromeBtn}" ToolTip="最小化" Click="WinMin_Click"/>
+                    <Button x:Name="WinMaxBtn" Content="▢" Style="{StaticResource WinChromeBtn}" Margin="2,0" ToolTip="最大化 / 还原" Click="WinMax_Click"/>
+                    <Button Content="✕" Style="{StaticResource WinCloseBtn}" ToolTip="隐藏至托盘" Click="WinClose_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ==================== Main Apple Bento Workspace ==================== -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="640"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="365" MinWidth="330"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Main Stage Container -->
+                <Grid Grid.Column="0">
+
+                    <!-- ==================== VIEW 1: Acoustic Tuning Bento Studio ==================== -->
+                    <Grid x:Name="ViewEq" Visibility="Visible">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="ViewEqShift" Y="0"/>
+                        </Grid.RenderTransform>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Top Bento Card: Compact 10-Band EQ + Live Visualizer + Presets + A/B -->
+                        <Border Grid.Row="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1" CornerRadius="18" Padding="18,15">
+                            <Border.Effect>
+                                <DropShadowEffect x:Name="LeftCardShadow" ShadowDepth="8" BlurRadius="28" Opacity="0.32" Color="#000000"/>
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="148"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Header + A/B + Visualizer + EQ Enable -->
+                                <Grid Grid.Row="0" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="系统级 10 段参量均衡" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                        <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="ActivePresetBadge" Text="原声平直" FontSize="12" Foreground="{DynamicResource AccentText}" FontWeight="Medium"/>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <!-- A/B Blind Comparison Pill -->
+                                        <Border Background="{DynamicResource SegmentedBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="13" Padding="2" Margin="0,0,12,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="SlotABtn" Content="A" Style="{StaticResource PresetChipActive}" Padding="10,3" Margin="0" FontSize="12" ToolTip="听感槽位 A" Click="SlotA_Click"/>
+                                                <Button x:Name="SlotBBtn" Content="B" Style="{StaticResource PresetChip}" Padding="10,3" Margin="2,0,0,0" FontSize="12" ToolTip="听感槽位 B（自动对比）" Click="SlotB_Click"/>
+                                                <Button Content="复制→B" Style="{StaticResource GhostBtn}" Padding="8,3" Margin="2,0,0,0" FontSize="11.5" ToolTip="将当前曲线复制到槽位 B 便于对比" Click="CopyToB_Click"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <CheckBox x:Name="VisualizerCheck" Content="实时频谱" IsChecked="False" Margin="0,0,14,0" Checked="Visualizer_Changed" Unchecked="Visualizer_Changed"/>
+                                        <CheckBox x:Name="EqEnabledCheck" Content="启用 EQ" IsChecked="True" Checked="EqToggle_Changed" Unchecked="EqToggle_Changed"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Built-in & Custom Presets Row -->
+                                <WrapPanel x:Name="PresetWrapPanel" Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6"/>
+
+                                <!-- Inline Save Custom Preset Drawer -->
+                                <Border x:Name="SavePresetDrawer" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource InnerBg}"
+                                        BorderBrush="{DynamicResource InnerBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,7" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="预设名称" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBox x:Name="CustomPresetNameBox" Width="190" FontSize="12.5" Margin="0,0,8,0" KeyDown="CustomPresetNameBox_KeyDown"/>
+                                        <Button Content="保存当前曲线" Style="{StaticResource PrimaryBtn}" Padding="12,5" Margin="0,0,6,0" Click="ConfirmSavePreset_Click"/>
+                                        <Button Content="取消" Style="{StaticResource GhostBtn}" Padding="10,5" Click="CancelSavePreset_Click"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Compact GPU Curve + Real-Time WASAPI Spectrum -->
+                                <Border Grid.Row="3" Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}"
+                                        BorderThickness="1" CornerRadius="13" Padding="5" Margin="0,0,0,10">
+                                    <local:EqCurveControl x:Name="EqCurve"/>
+                                </Border>
+
+                                <!-- Compact 10-Band Faders -->
+                                <UniformGrid x:Name="SoftwareEqGrid" Grid.Row="4" Rows="1" Columns="10" Margin="0,2,0,0"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Bottom Bento Row: Macro 4-Axis Tone Sculptor + Preamp & Protection -->
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.55*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Bento Tile A: Macro 4-Axis Tone Sculptor -->
+                            <Border Grid.Column="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1" CornerRadius="16" Padding="16,13">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="快捷听感微调" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="直观微调四维音色" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <Button Content="归零" Style="{StaticResource GhostBtn}" HorizontalAlignment="Right" Padding="10,3" FontSize="12" Click="ResetMacroTone_Click"/>
+                                    </Grid>
+                                    <UniformGrid Grid.Row="1" Rows="2" Columns="2">
+                                        <Grid Margin="0,0,14,8">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="低频量感" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="MacroBassSlider" Grid.Column="1" Minimum="-6" Maximum="6" Value="0" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="MacroTone_Changed"/>
+                                            <TextBlock x:Name="MacroBassLabel" Grid.Column="2" Text="0.0" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="人声靠前" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="MacroVocalSlider" Grid.Column="1" Minimum="-6" Maximum="6" Value="0" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="MacroTone_Changed"/>
+                                            <TextBlock x:Name="MacroVocalLabel" Grid.Column="2" Text="0.0" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Grid Margin="0,0,14,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="高频空气" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="MacroAirSlider" Grid.Column="1" Minimum="-6" Maximum="6" Value="0" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="MacroTone_Changed"/>
+                                            <TextBlock x:Name="MacroAirLabel" Grid.Column="2" Text="0.0" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="响度补偿" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                            <Slider x:Name="MacroLoudnessSlider" Grid.Column="1" Minimum="0" Maximum="6" Value="0" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="MacroTone_Changed"/>
+                                            <TextBlock x:Name="MacroLoudnessLabel" Grid.Column="2" Text="0.0" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </UniformGrid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Bento Tile B: Output Protection & Preamp -->
+                            <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1" CornerRadius="16" Padding="16,13">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <TextBlock Text="输出与前级保护" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <CheckBox x:Name="LimiterCheck" Content="防破音" IsChecked="True" HorizontalAlignment="Right" Checked="EqToggle_Changed" Unchecked="EqToggle_Changed"/>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,11">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="前级" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <Slider x:Name="PreampSlider" Grid.Column="1" Minimum="-12" Maximum="6" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Preamp_Changed"/>
+                                        <TextBlock x:Name="PreampLabel" Grid.Column="2" Text="0.0 dB" FontSize="12" Foreground="{DynamicResource TextPrimary}" FontWeight="Medium" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0" Content="自动前级" Style="{StaticResource GhostBtn}" Padding="8,5" Click="AutoPreamp_Click"/>
+                                        <Button Grid.Column="2" Content="平直复位" Style="{StaticResource GhostBtn}" Padding="8,5" Click="ResetSoftwareEq_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
+                    <!-- ==================== VIEW 2: Lighting & Creative (3 Focused Features) ==================== -->
+                    <ScrollViewer x:Name="ViewLight" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer.RenderTransform>
+                            <TranslateTransform x:Name="ViewLightShift" Y="0"/>
+                        </ScrollViewer.RenderTransform>
+                        <Grid Margin="0,0,2,2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="12"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- ===== TOP ROW: Feature 1 (Lighting Control + Color Wheel) + Feature 2 (Synced Music Lyrics) ===== -->
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.15*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Feature 1: Abyss-Mirror Ambient Lighting Control (Modes + Swatches + Interactive HSV Color Wheel) -->
+                                <Border Grid.Column="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1" CornerRadius="18" Padding="18,15">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="灯光控制" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="8,2" Margin="9,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="LightStatusBadge" Text="呼吸 · 星海蓝 · 80%" FontSize="11.5" Foreground="{DynamicResource AccentText}" FontWeight="Medium"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <Button Content="关灯" Style="{StaticResource GhostBtn}" HorizontalAlignment="Right" Padding="11,4" FontSize="12" Click="TurnOffLight_Click"/>
+                                        </Grid>
+
+                                        <!-- Mode Selector Pills -->
+                                        <WrapPanel x:Name="LightModePanel" Margin="0,0,0,10"/>
+
+                                        <!-- Interactive Color Wheel + Common Swatches + Brightness/Speed -->
+                                        <Border Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="13,11">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="14"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Interactive Full-Spectrum HSV Color Wheel (No Hex Code Needed!) -->
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                    <controls:ColorWheelPicker x:Name="LightColorWheel" Width="116" Height="116"/>
+                                                    <TextBlock Text="拖动色盘自由选色" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <!-- Live Abyss-Mirror Halo Preview + Friendly Color Name -->
+                                                    <Grid Margin="0,0,0,10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Width="34" Height="34" CornerRadius="10" Background="#050506"
+                                                                BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" Margin="0,0,10,0">
+                                                            <Grid>
+                                                                <Ellipse x:Name="AbyssPreviewGlow" Width="26" Height="26" Fill="#500A84FF">
+                                                                    <Ellipse.Effect><BlurEffect Radius="9"/></Ellipse.Effect>
+                                                                </Ellipse>
+                                                                <Ellipse x:Name="AbyssPreviewRing" Width="22" Height="22" Stroke="#0A84FF" StrokeThickness="2.4" Fill="#060608"/>
+                                                                <Ellipse x:Name="AbyssPreviewInner" Width="13" Height="13" Stroke="#850A84FF" StrokeThickness="1.3" Fill="Transparent"/>
+                                                            </Grid>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock x:Name="LightColorNameLabel" Text="星海蓝" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                            <TextBlock Text="深渊镜氛围灯 · 实时同步" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,1,0,0"/>
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <!-- Common Curated Swatches -->
+                                                    <WrapPanel x:Name="LightSwatchPanel" Margin="0,0,0,10"/>
+
+                                                    <!-- Brightness Slider -->
+                                                    <Grid Margin="0,0,0,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="34"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="36"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="亮度" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                        <Slider x:Name="LightBrightnessSlider" Grid.Column="1" Minimum="5" Maximum="100" Value="80" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" ValueChanged="LightParamSlider_Changed"/>
+                                                        <TextBlock x:Name="LightBrightnessLabel" Grid.Column="2" Text="80%" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Grid>
+
+                                                    <!-- Speed Slider -->
+                                                    <Grid x:Name="LightSpeedRow">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="34"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="36"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="速度" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                        <Slider x:Name="LightSpeedSlider" Grid.Column="1" Minimum="1" Maximum="10" Value="5" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="LightParamSlider_Changed"/>
+                                                        <TextBlock x:Name="LightSpeedLabel" Grid.Column="2" Text="5 档" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" TextAlignment="Right" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Feature 2: Pixel-Screen Synced Music Lyrics -->
+                                <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1" CornerRadius="18" Padding="18,15">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="像素屏音乐歌词协同" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="PixelScreenModeBadge" Text="时钟" FontSize="11.5" Foreground="{DynamicResource AccentText}" FontWeight="Medium"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <CheckBox x:Name="LyricsSyncCheck" Content="同步" HorizontalAlignment="Right" Checked="LyricsSync_Changed" Unchecked="LyricsSync_Changed"/>
+                                        </Grid>
+
+                                        <!-- Realistic Live LED Dot-Matrix Preview Mirror -->
+                                        <Border Background="#050506" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1.2"
+                                                CornerRadius="13" Padding="14,11" Margin="0,0,0,9" ClipToBounds="True">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <TextBlock x:Name="LedPreviewText" Grid.Row="0" Text="HALO PIXELBAR"
+                                                           FontFamily="Consolas, Microsoft YaHei UI" FontSize="19" FontWeight="Bold"
+                                                           Foreground="#64D2FF" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock.RenderTransform>
+                                                        <TranslateTransform x:Name="LedPreviewShift" X="0" Y="0"/>
+                                                    </TextBlock.RenderTransform>
+                                                    <TextBlock.Effect>
+                                                        <DropShadowEffect ShadowDepth="0" BlurRadius="14" Opacity="0.75" Color="#0A84FF"/>
+                                                    </TextBlock.Effect>
+                                                </TextBlock>
+                                                <TextBlock x:Name="LedPreviewSub" Grid.Row="1" Text="开启「同步」自动匹配 QQ音乐 / 网易云实时歌词"
+                                                           FontSize="11" Foreground="#8E8E93" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- Now Playing Track + Next Line -->
+                                        <Border Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="11,7" Margin="0,0,0,9">
+                                            <StackPanel>
+                                                <TextBlock x:Name="NowPlayingTrackLabel" Text="当前未检测到播放中的音乐" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock x:Name="NowPlayingNextLabel" Text="支持 QQ音乐、网易云音乐、Apple Music、Spotify 与浏览器" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Fine-Grained Lyrics Controls: Flow, Transition, Visual Color Dots & Timing Offset -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="流动" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <ComboBox x:Name="LyricsFlowCombo" Grid.Column="1" FontSize="12" SelectedIndex="0" SelectionChanged="LyricsStyle_Changed">
+                                                <ComboBoxItem Content="智能自适应" Tag="Auto"/>
+                                                <ComboBoxItem Content="← 右向左流动" Tag="ScrollRightToLeft"/>
+                                                <ComboBoxItem Content="→ 左向右流动" Tag="ScrollLeftToRight"/>
+                                                <ComboBoxItem Content="居中定格" Tag="Center"/>
+                                                <ComboBoxItem Content="左对齐" Tag="Left"/>
+                                            </ComboBox>
+
+                                            <TextBlock Grid.Column="3" Text="过渡" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <ComboBox x:Name="LyricsTransitionCombo" Grid.Column="4" FontSize="12" SelectedIndex="0" SelectionChanged="LyricsStyle_Changed">
+                                                <ComboBoxItem Content="柔和淡入淡出" Tag="Fade"/>
+                                                <ComboBoxItem Content="上浮切句" Tag="SlideUp"/>
+                                                <ComboBoxItem Content="横向滑入" Tag="SlideHorizontal"/>
+                                                <ComboBoxItem Content="瞬间直切" Tag="Instant"/>
+                                            </ComboBox>
+                                        </Grid>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="字色" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <StackPanel x:Name="LyricsColorDotsPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="校准" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <Button Content="-0.2s" Style="{StaticResource GhostBtn}" Padding="7,3" FontSize="11.5" ToolTip="歌词延后 0.2 秒" Click="LyricsOffsetStep_Click" Tag="-0.2"/>
+                                                <TextBlock x:Name="LyricsOffsetLabel" Text="0.0s" Width="40" TextAlignment="Center" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                                <Button Content="+0.2s" Style="{StaticResource GhostBtn}" Padding="7,3" FontSize="11.5" ToolTip="歌词提前 0.2 秒" Click="LyricsOffsetStep_Click" Tag="0.2"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- ===== BOTTOM ROW: Feature 3 (TempoHub-Style Personalized Pixel-Screen Visual Gallery) ===== -->
+                            <Border Grid.Row="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1" CornerRadius="18" Padding="18,15">
+                                <StackPanel>
+                                    <!-- Header + Pixel Screen Theme Color Selector -->
+                                    <Grid Margin="0,0,0,11">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="像素屏个性化展示" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                            <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="8,2" Margin="9,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="GalleryActiveLabel" Text="点击下方任意预览立即上屏" FontSize="11.5" Foreground="{DynamicResource AccentText}" FontWeight="Medium"/>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="像素屏色" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <StackPanel x:Name="ScreenColorDotsPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- TempoHub-Style Category Pill Bar -->
+                                    <WrapPanel x:Name="PixelCategoryPanel" Margin="0,0,0,10"/>
+
+                                    <!-- Recessed Visual Preview Stage (Smooth Internal Scroll — Top Cards Stay Pinned!) -->
+                                    <Border Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}" BorderThickness="1" CornerRadius="15" Padding="10,10">
+                                        <Grid>
+                                            <!-- 2-Column Visual LED Preview Cards Gallery -->
+                                            <ScrollViewer MaxHeight="305" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                                                <UniformGrid x:Name="PixelGalleryGrid" Columns="2"/>
+                                            </ScrollViewer>
+
+                                            <!-- Inline Custom Text Designer (Real 1:1 256x32 Bitmap Preview + Scroll Option) -->
+                                            <StackPanel x:Name="PixelCustomPanel" Visibility="Collapsed" Margin="4,4">
+                                                <Border Background="#050609" BorderBrush="{DynamicResource PillHoverBorderBrush}" BorderThickness="1.2"
+                                                        CornerRadius="12" Height="64" Margin="0,0,0,12" Padding="10,6" ClipToBounds="True">
+                                                    <Image x:Name="CustomLedLiveImage" Stretch="Uniform"
+                                                           RenderOptions.BitmapScalingMode="Fant"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="ScreenTextBox" Grid.Column="0" Text="HALO PIXELBAR" FontSize="13" Padding="12,7" Margin="0,0,8,0"
+                                                             TextChanged="ScreenTextBox_TextChanged" KeyDown="ScreenTextBox_KeyDown"/>
+                                                    <ComboBox x:Name="ScreenLayoutCombo" Grid.Column="1" Width="134" Margin="0,0,8,0" SelectedIndex="0" SelectionChanged="CustomLayout_Changed">
+                                                        <ComboBoxItem Content="真点阵居中(所见即所得)" Tag="Bitmap"/>
+                                                        <ComboBoxItem Content="真点阵方框(所见即所得)" Tag="BitmapFramed"/>
+                                                        <ComboBoxItem Content="← 右向左滚动字幕" Tag="ScrollRightToLeft"/>
+                                                        <ComboBoxItem Content="→ 左向右滚动字幕" Tag="ScrollLeftToRight"/>
+                                                    </ComboBox>
+                                                    <Button Grid.Column="2" Content="发送到像素屏" Style="{StaticResource PrimaryBtn}" Padding="16,7" Click="SendScreenText_Click"/>
+                                                </Grid>
+                                                <TextBlock Text="上方预览即 256×32 真实点阵帧缓冲，点击「发送到像素屏」将按像素 1:1 写入音箱（超长句可选滚动字幕）。"
+                                                           FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="2,8,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ==================== Right Apple Intelligence Voice Assistant ==================== -->
+                <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="1" CornerRadius="18" Padding="16,16,16,14">
+                    <Border.Effect>
+                        <DropShadowEffect x:Name="RightCardShadow" ShadowDepth="8" BlurRadius="28" Opacity="0.32" Color="#000000"/>
+                    </Border.Effect>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Siri-Style Glowing Orb Header -->
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0" Width="34" Height="34" Margin="0,0,10,0" VerticalAlignment="Center">
+                                <Ellipse x:Name="VoiceOrbHalo" Width="34" Height="34" Fill="{StaticResource SiriOrbGradient}" Opacity="0.22" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform><ScaleTransform x:Name="VoiceOrbHaloScale" ScaleX="1" ScaleY="1"/></Ellipse.RenderTransform>
+                                    <Ellipse.Effect><BlurEffect Radius="10"/></Ellipse.Effect>
+                                </Ellipse>
+                                <Ellipse x:Name="VoiceOrbCore" Width="22" Height="22" Fill="{StaticResource SiriOrbGradient}" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform><ScaleTransform x:Name="VoiceOrbCoreScale" ScaleX="1" ScaleY="1"/></Ellipse.RenderTransform>
+                                </Ellipse>
+                                <Ellipse x:Name="VoiceStatusDot" Width="8" Height="8" Fill="#6E7280" Stroke="{DynamicResource CardBg}" StrokeThickness="1.5"
+                                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2"/>
+                            </Grid>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="小再 · AI 语音助手" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="AiModelBadge" Text="语音已关 · deepseek-chat" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="设置" Style="{StaticResource GhostBtn}" FontSize="12" Padding="10,4" Margin="0,0,5,0" Click="ToggleSettings_Click"/>
+                                <Button Content="清空" Style="{StaticResource GhostBtn}" FontSize="12" Padding="10,4" Click="ClearChat_Click"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Frosted Voice & Multi-Timbre Control Card -->
+                        <Border Grid.Row="1" Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}"
+                                BorderThickness="1" CornerRadius="14" Padding="12,10" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox x:Name="VoiceWakeCheck" Grid.Column="0" Content="唤醒「小再」" FontSize="12.5"
+                                              Checked="VoiceWake_Changed" Unchecked="VoiceWake_Changed"/>
+                                    <CheckBox x:Name="SpeakReplyCheck" Grid.Column="1" Content="语音播报" IsChecked="True" FontSize="12.5"
+                                              Checked="SpeakReply_Changed" Unchecked="SpeakReply_Changed"/>
+                                </Grid>
+                                <Grid Margin="0,9,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="声线" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="VoiceProfileCombo" Grid.Column="1" FontSize="12" Padding="9,4" Margin="0,0,6,0"
+                                              SelectionChanged="VoiceProfile_Changed"/>
+                                    <Button x:Name="PreviewVoiceBtn" Grid.Column="2" Content="试听" Style="{StaticResource GhostBtn}"
+                                            FontSize="12" Padding="11,4" Click="PreviewVoice_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Smooth Collapsible Settings Drawer -->
+                        <Border x:Name="AiSettingsPanel" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource InnerBg}"
+                                BorderBrush="{DynamicResource InnerBorderBrush}" BorderThickness="1" CornerRadius="14"
+                                Padding="12" Margin="0,0,0,10">
+                            <Border.RenderTransform><TranslateTransform x:Name="SettingsShift" Y="0"/></Border.RenderTransform>
+                            <StackPanel>
+                                <TextBlock Text="播报语速" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                <ComboBox x:Name="TtsSpeedCombo" Margin="0,4,0,8" FontSize="12.5" SelectionChanged="TtsSpeed_Changed">
+                                    <ComboBoxItem Content="舒缓清晰 (0.94x)" Tag="0.94"/>
+                                    <ComboBoxItem Content="自然默认 (1.05x)" Tag="1.05"/>
+                                    <ComboBoxItem Content="快捷干脆 (1.18x)" Tag="1.18"/>
+                                </ComboBox>
+                                <TextBlock Text="API Base URL" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBox x:Name="ApiUrlBox" Margin="0,4,0,8" FontSize="12.5"/>
+                                <TextBlock Text="模型" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBox x:Name="ApiModelBox" Margin="0,4,0,8" FontSize="12.5"/>
+                                <TextBlock Text="API Key（留空保持不变）" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                                <PasswordBox x:Name="ApiKeyBox" Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource InputBorder}" Padding="10,6" Margin="0,4,0,10"/>
+                                <Button Content="保存设置" Style="{StaticResource PrimaryBtn}" FontSize="12.5" Click="SaveAiSettings_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Messages Stream -->
+                        <ScrollViewer x:Name="ChatScrollViewer" Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+                            <StackPanel x:Name="ChatMessagesPanel" Margin="0,2,4,2"/>
+                        </ScrollViewer>
+
+                        <!-- Compact Quick Prompt Pills -->
+                        <WrapPanel Grid.Row="4" Margin="0,0,0,9">
+                            <Button Content="去闷清爽" Style="{StaticResource GhostBtn}" FontSize="12" Padding="10,4" Margin="0,0,6,6" Click="QuickPrompt_Click"/>
+                            <Button Content="FPS听脚步" Style="{StaticResource GhostBtn}" FontSize="12" Padding="10,4" Margin="0,0,6,6" Click="QuickPrompt_Click"/>
+                            <Button Content="换个男声" Style="{StaticResource GhostBtn}" FontSize="12" Padding="10,4" Margin="0,0,6,6" Click="QuickPrompt_Click"/>
+                            <Button Content="下一首歌" Style="{StaticResource GhostBtn}" FontSize="12" Padding="10,4" Margin="0,0,6,6" Click="QuickPrompt_Click"/>
+                        </WrapPanel>
+
+                        <!-- Floating Composer Bar -->
+                        <Grid Grid.Row="5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="MicListenBtn" Grid.Column="0" Content="🎤" ToolTip="点击直接说话（无需唤醒词）"
+                                    Style="{StaticResource GhostBtn}" Width="38" Height="36" Padding="0" Margin="0,0,7,0" FontSize="14" Click="MicListen_Click"/>
+                            <TextBox x:Name="ChatInputBox" Grid.Column="1" KeyDown="ChatInputBox_KeyDown" FontSize="13" Margin="0,0,7,0"/>
+                            <Button x:Name="SendChatBtn" Grid.Column="2" Content="发送" Style="{StaticResource PrimaryBtn}" Width="62" Height="36" FontSize="13" Click="SendChat_Click"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

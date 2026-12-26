@@ -1,0 +1,32 @@
+﻿# Build outputs & IDE files
+bin/
+obj/
+src/PixelBar.Apo/build/
+*.user
+*.suo
+*.cache
+.vs/
+*.lnk
+
+# Local runtime state, secrets & logs (never commit API keys!)
+config/secrets.local.json
+config/assistant.json
+config/eq-state.json
+config/custom-presets.json
+config/runtime.log
+
+# Large local voice models & personal artifacts
+models/
+artifacts/
+runtime/
+spike/
+
+# Temporary diagnostic logs
+*.err
+*.pid
+out-*.txt
+err-*.txt
+live*.txt
+livetest*
+testscript*
+empty.in

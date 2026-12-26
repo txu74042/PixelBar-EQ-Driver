@@ -1,0 +1,9 @@
+LIBRARY PixelBarApo
+EXPORTS
+    DllGetClassObject             PRIVATE
+    DllCanUnloadNow               PRIVATE
+    PixelBarDsp_Create
+    PixelBarDsp_Destroy
+    PixelBarDsp_UpdateState
+    PixelBarDsp_ProcessInterleaved
+    PixelBarDsp_MagnitudeDb
