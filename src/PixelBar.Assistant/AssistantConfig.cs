@@ -26,6 +26,7 @@ public sealed class AssistantConfig
     public string LyricsTransition { get; set; } = "Fade";
     public string LyricsColor { get; set; } = "Cyan";
     public double LyricsOffsetSec { get; set; } = 0.0;
+    public bool AutoGenreEqEnabled { get; set; } = false;
 
     public string ConfigDirectory { get; private set; } = "";
     public string? ApiKey { get; private set; }
@@ -77,6 +78,8 @@ public sealed class AssistantConfig
                     cfg.LyricsColor = lc.GetString()!.Trim();
                 if (root.TryGetProperty("lyricsOffsetSec", out var lo) && lo.TryGetDouble(out double loVal))
                     cfg.LyricsOffsetSec = Math.Clamp(loVal, -3.0, 3.0);
+                if (root.TryGetProperty("autoGenreEqEnabled", out var age) && age.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    cfg.AutoGenreEqEnabled = age.GetBoolean();
             }
             catch { }
         }
@@ -108,7 +111,8 @@ public sealed class AssistantConfig
             lyricsFlow = LyricsFlow,
             lyricsTransition = LyricsTransition,
             lyricsColor = LyricsColor,
-            lyricsOffsetSec = LyricsOffsetSec
+            lyricsOffsetSec = LyricsOffsetSec,
+            autoGenreEqEnabled = AutoGenreEqEnabled
         };
         File.WriteAllText(path, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
 

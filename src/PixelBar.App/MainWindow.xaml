@@ -141,7 +141,8 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="148"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="134"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
 
@@ -187,14 +188,46 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Compact GPU Curve + Real-Time WASAPI Spectrum -->
+                                <!-- QQ Music Auto-Genre Adaptive EQ Bar -->
                                 <Border Grid.Row="3" Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="0,0,0,9">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <CheckBox x:Name="AutoGenreEqCheck" Grid.Column="0" Content="QQ音乐智适应" FontSize="12.5" FontWeight="Medium"
+                                                  ToolTip="自动识别 QQ 音乐当前播放歌曲的曲风，并实时切换最匹配的 10 段 EQ 曲线"
+                                                  Checked="AutoGenreEq_Changed" Unchecked="AutoGenreEq_Changed"/>
+
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border x:Name="AutoGenrePill" Visibility="Collapsed" Background="{DynamicResource BadgeBg}"
+                                                    BorderBrush="{DynamicResource PillBorderBrush}" BorderThickness="1"
+                                                    CornerRadius="8" Padding="7,1.5" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="AutoGenrePillText" Text="流行" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"/>
+                                            </Border>
+                                            <TextBlock x:Name="AutoGenreStatusLabel" Text="开启后自动识别 QQ 音乐曲风并实时匹配最佳 10 段 EQ"
+                                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="AutoGenreRefreshBtn" Grid.Column="3" Content="重新识别" Style="{StaticResource GhostBtn}"
+                                                FontSize="11.5" Padding="9,3" Margin="8,0,0,0" Visibility="Collapsed"
+                                                ToolTip="立即重新识别当前 QQ 音乐播放歌曲并应用最佳 EQ" Click="AutoGenreRefresh_Click"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Compact GPU Curve + Real-Time WASAPI Spectrum -->
+                                <Border Grid.Row="4" Background="{DynamicResource InnerBg}" BorderBrush="{DynamicResource InnerBorderBrush}"
                                         BorderThickness="1" CornerRadius="13" Padding="5" Margin="0,0,0,10">
                                     <local:EqCurveControl x:Name="EqCurve"/>
                                 </Border>
 
                                 <!-- Compact 10-Band Faders -->
-                                <UniformGrid x:Name="SoftwareEqGrid" Grid.Row="4" Rows="1" Columns="10" Margin="0,2,0,0"/>
+                                <UniformGrid x:Name="SoftwareEqGrid" Grid.Row="5" Rows="1" Columns="10" Margin="0,2,0,0"/>
                             </Grid>
                         </Border>
 

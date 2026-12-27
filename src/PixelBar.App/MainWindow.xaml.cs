@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private readonly SmartSpeakerCoordinator _smartSpeaker;
     private readonly AudioVisualizerService _audioVisualizer;
     private readonly PixelScreenDashboardService _screenDashboard;
+    private readonly AutoGenreEqService _autoGenreEq;
 
     private readonly DispatcherTimer _statusTimer;
     private readonly DispatcherTimer _jsonSaveTimer;
@@ -86,6 +87,7 @@ public partial class MainWindow : Window
         _smartSpeaker = new SmartSpeakerCoordinator(_controller, _assistant);
         _audioVisualizer = new AudioVisualizerService(_controller);
         _screenDashboard = new PixelScreenDashboardService(_controller);
+        _autoGenreEq = new AutoGenreEqService();
 
         _slotA = _controller.CurrentEq.Clone();
         _slotB = EqPresets.FindByName("clear-desk") ?? new EqProfile();
@@ -109,6 +111,9 @@ public partial class MainWindow : Window
         _screenDashboard.ActiveModeChanged += mode => Dispatcher.BeginInvoke(() => SyncScreenModeToggles(mode));
         _screenDashboard.PreviewUpdated += st => Dispatcher.BeginInvoke(() => UpdateLedPreviewUi(st));
         _screenDashboard.LyricsSnapshotUpdated += snap => Dispatcher.BeginInvoke(() => UpdateLyricsSnapshotUi(snap));
+
+        _autoGenreEq.StatusUpdated += st => Dispatcher.BeginInvoke(() => UpdateAutoGenreUi(st));
+        _autoGenreEq.AutoEqMatched += (cls, title, artist) => Dispatcher.BeginInvoke(() => ApplyAutoMatchedGenreEq(cls, title, artist));
         _screenDashboard.GalleryStatusUpdated += msg => Dispatcher.BeginInvoke(() => GalleryActiveLabel.Text = msg);
 
         // Keep active Lyrics / Dynamic Clock Banners alive after AI voice replies instead of overwriting with Clock!
@@ -177,6 +182,13 @@ public partial class MainWindow : Window
         });
 
         AppendAssistantMessage("你好！可以点右侧 🎤 直接说话或开启「唤醒『小再』」，支持调 EQ、换男女声线、切歌、倒计时、控灯和点阵屏歌词。");
+
+        if (_assistant.Config.AutoGenreEqEnabled)
+        {
+            SetCheckSilently(AutoGenreEqCheck, true);
+            AutoGenreRefreshBtn.Visibility = Visibility.Visible;
+            _autoGenreEq.SetEnabled(true);
+        }
 
         if (_assistant.Config.VoiceWakeEnabled && _smartSpeaker.ModelsAvailable)
         {
@@ -1178,7 +1190,10 @@ public partial class MainWindow : Window
         }
         if (ActivePresetBadge is not null)
         {
-            ActivePresetBadge.Text = matchedLabel ?? (activeName.Equals("AI-Tuned", StringComparison.OrdinalIgnoreCase) ? "AI 精调" : "自定义");
+            ActivePresetBadge.Text = matchedLabel ??
+                (activeName.Equals("AI-Tuned", StringComparison.OrdinalIgnoreCase) ? "AI 精调"
+                : activeName.StartsWith("auto-", StringComparison.OrdinalIgnoreCase) ? _controller.CurrentEq.Description.Split('—')[0].Trim()
+                : "自定义");
         }
     }
 
@@ -1205,6 +1220,55 @@ public partial class MainWindow : Window
             ApoStatusCompact.Text = "APO 未安装";
             ApoActionBtn.Content = "安装 APO";
         }
+    }
+
+    // ==================== QQ Music Auto-Genre Adaptive EQ ====================
+
+    private void AutoGenreEq_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents || _autoGenreEq is null) return;
+        bool on = AutoGenreEqCheck.IsChecked == true;
+        AutoGenreRefreshBtn.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        _assistant.Config.AutoGenreEqEnabled = on;
+        try { _assistant.Config.SaveSettings(); } catch { }
+        _autoGenreEq.SetEnabled(on);
+    }
+
+    private void AutoGenreRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        _autoGenreEq.ForceRefreshNow();
+    }
+
+    private void UpdateAutoGenreUi(AutoGenreEqStatus st)
+    {
+        if (!st.Enabled)
+        {
+            AutoGenrePill.Visibility = Visibility.Collapsed;
+            AutoGenreRefreshBtn.Visibility = Visibility.Collapsed;
+            AutoGenreStatusLabel.Text = st.StatusText;
+            return;
+        }
+
+        AutoGenreRefreshBtn.Visibility = Visibility.Visible;
+        if (st.Classification is not null)
+        {
+            AutoGenrePill.Visibility = Visibility.Visible;
+            AutoGenrePillText.Text = st.Classification.DisplayName;
+            string song = string.IsNullOrWhiteSpace(st.Artist) ? st.Title : $"{st.Title} · {st.Artist}";
+            AutoGenreStatusLabel.Text = $"♪ {song}  ({st.Classification.Reason})";
+        }
+        else
+        {
+            AutoGenrePill.Visibility = Visibility.Collapsed;
+            AutoGenreStatusLabel.Text = st.StatusText;
+        }
+    }
+
+    private void ApplyAutoMatchedGenreEq(SongGenreClassification cls, string title, string artist)
+    {
+        ApplyEqProfileInstant(cls.EqProfile);
+        if (ActivePresetBadge is not null)
+            ActivePresetBadge.Text = $"智适应 · {cls.DisplayName}";
     }
 
     // ==================== EQ & Volume Controls ====================
@@ -2030,6 +2094,11 @@ public partial class MainWindow : Window
             VoiceWakeCheck.IsChecked = !(VoiceWakeCheck.IsChecked == true);
         }));
 
+        menu.Items.Add("开关 QQ 音乐智适应 EQ", null, (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            AutoGenreEqCheck.IsChecked = !(AutoGenreEqCheck.IsChecked == true);
+        }));
+
         menu.Items.Add("开关实时音乐歌词", null, (_, _) => Dispatcher.BeginInvoke(() =>
         {
             LyricsSyncCheck.IsChecked = !(LyricsSyncCheck.IsChecked == true);
@@ -2098,6 +2167,7 @@ public partial class MainWindow : Window
         _smartSpeaker.VoiceEngine.MicLevelChanged -= OnMicLevelChanged;
         _trayIcon.Visible = false;
         _trayIcon.Dispose();
+        _autoGenreEq.Dispose();
         _screenDashboard.Dispose();
         _audioVisualizer.Dispose();
         _smartSpeaker.Dispose();
